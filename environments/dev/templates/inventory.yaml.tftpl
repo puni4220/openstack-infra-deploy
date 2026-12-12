@@ -1,0 +1,59 @@
+all:
+  hosts:
+%{ for name, ip in control_plane_ips ~}
+    ${environment}-${name}:
+        ansible_host: ${ip}
+%{ endfor ~}
+%{ for name, ip in worker_node_ips ~}
+    ${environment}-${name}:
+        ansible_host: ${ip}
+%{ endfor ~}
+  children:
+    k8s_cluster:
+      vars:
+        cluster_name: cluster.local
+      children:
+        kube_control_plane:  # all k8s control plane nodes need to be in this group
+          hosts:
+%{ for name, ip in control_plane_ips ~}
+            ${environment}-${name}: null
+%{ endfor ~}
+        etcd:  # all etcd nodes need to be in this group
+          hosts:
+%{ for name, ip in control_plane_ips ~}
+            ${environment}-${name}: null
+%{ endfor ~}
+        kube_node:  # all k8s enabled nodes need to be in this group
+          hosts:
+%{ for name, ip in control_plane_ips ~}
+            ${environment}-${name}: null
+%{ endfor ~}
+%{ for name, ip in worker_node_ips ~}
+            ${environment}-${name}: null
+%{ endfor ~}
+        openstack_control_plane:  # nodes used for nova compute labeled as openstack-control-plane=enabled
+          hosts:
+%{ for name, ip in control_plane_ips ~}
+            ${environment}-${name}: null
+%{ endfor ~}
+        ovn_network_nodes:  # nodes used for nova compute labeled as openstack-network-node=enabled
+          hosts:
+%{ for name, ip in control_plane_ips ~}
+            ${environment}-${name}: null
+%{ endfor ~}
+        storage_nodes:
+          children:
+            ceph_storage_nodes:  # nodes used for ceph storage labeled as role=storage-node
+              hosts: {}
+            cinder_storage_nodes:  # nodes used for cinder storage labeled as openstack-storage-node=enabled
+              hosts: {}
+            longhorn_storage_nodes:  # nodes used for Longhorn storage labeled as longhorn.io/storage-node=enabled
+              hosts:
+%{ for name, ip in control_plane_ips ~}
+                ${environment}-${name}: null
+%{ endfor ~}
+        openstack_compute_nodes:  # nodes used for nova compute labeled as openstack-compute-node=enabled
+          hosts:
+%{ for name, ip in worker_node_ips ~}
+            ${environment}-${name}: null
+%{ endfor ~}

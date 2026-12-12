@@ -1,0 +1,21 @@
+# Terraform/OpenTofu state files
+*.tfstate
+*.tfstate.*
+
+# Terraform/OpenTofu working directories
+.terraform/
+.tofu
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Variable files containing secrets
+*.tfvars
+*.tfvars.json
+
+# Inventory file generated with ansible
+ansible/inventory/inventory.yaml
+
+# terraform backup vars
+tfstate-backup.json
