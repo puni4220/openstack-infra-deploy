@@ -1,0 +1,71 @@
+name: OpenTofu CI
+
+on:
+  push:
+    branches:
+      - dev
+
+  workflow_dispatch:
+  
+permissions:
+  contents: read
+
+concurrency:
+  group: opentofu-dev
+  cancel-in-progress: false
+
+jobs:
+  opentofu-dev:
+    name: OpenTofu Validate and Plan
+
+    runs-on: self-hosted
+
+    defaults:
+      run:
+        working-directory: environments/dev
+
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+
+      # MinIO credentials
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+      # OpenStack credentials
+      OS_AUTH_URL: ${{ secrets.OS_AUTH_URL }}
+      OS_APPLICATION_CREDENTIAL_ID: ${{ secrets.OS_APPLICATION_CREDENTIAL_ID }}
+      OS_APPLICATION_CREDENTIAL_SECRET: ${{ secrets.OS_APPLICATION_CREDENTIAL_SECRET }}
+      OS_REGION_NAME: ${{ secrets.OS_REGION_NAME }}
+
+      # Local tfvars file
+      TFVARS_FILE: /opt/opentofu/config/dev.tfvars
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+
+      - name: Check OpenTofu Version
+        run: tofu version
+
+      - name: Check tfvars File
+        run: |
+          if [ ! -r "$TFVARS_FILE" ]; then
+            echo "ERROR: tfvars file is missing or unreadable"
+            exit 1
+          fi
+        
+      - name: OpenTofu Init
+        run: tofu init -input=false -lockfile=readonly
+
+      - name: OpenTofu Validate
+        run: tofu validate
+
+      - name: OpenTofu Plan
+        run: |
+          tofu plan \
+            -var-file="$TFVARS_FILE" \
+            -input=false \
+            -no-color
